@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>FakeOut — Imposter Word Game</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #13131d;
+    --card: #1c1c2e;
+    --accent: #ff3c6e;
+    --accent2: #ffcd38;
+    --accent3: #3cf0c5;
+    --text: #f0f0f8;
+    --muted: #6b6b8a;
+    --border: rgba(255,255,255,0.07);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  .screen { display: none; min-height: 100vh; flex-direction: column; padding: 24px 20px; }
+  .screen.active { display: flex; }
+
+  /* ─── HOME ─── */
+  #home {
+    justify-content: space-between;
+    align-items: center;
+    background: radial-gradient(ellipse at 50% 0%, #2a0a1e 0%, var(--bg) 65%);
+  }
+
+  .logo-area { text-align: center; margin-top: 40px; }
+  .logo { font-family: 'Bebas Neue', sans-serif; font-size: 72px; letter-spacing: 4px; line-height: 1;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .tagline { color: var(--muted); font-size: 15px; margin-top: 6px; letter-spacing: 1px; }
+
+  .spy-icon { font-size: 90px; margin: 30px 0; text-align: center; animation: float 3s ease-in-out infinite; }
+  @keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-12px)} }
+
+  .home-btns { width: 100%; display: flex; flex-direction: column; gap: 12px; }
+
+  /* ─── SETUP ─── */
+  #setup { background: radial-gradient(ellipse at 50% 0%, #0e1a2a 0%, var(--bg) 65%); }
+  .setup-title { font-family: 'Bebas Neue', sans-serif; font-size: 42px; letter-spacing: 2px;
+    color: var(--accent3); margin-bottom: 24px; text-align: center; }
+
+  .section-label { font-size: 12px; font-weight: 700; letter-spacing: 2px; color: var(--muted);
+    text-transform: uppercase; margin-bottom: 10px; margin-top: 20px; }
+
+  .categories-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .cat-btn {
+    background: var(--card); border: 2px solid var(--border); border-radius: 14px;
+    padding: 14px 10px; text-align: center; cursor: pointer; transition: all .2s;
+    font-family: 'DM Sans', sans-serif; color: var(--text); font-size: 13px; font-weight: 600;
+  }
+  .cat-btn .cat-icon { font-size: 26px; display: block; margin-bottom: 5px; }
+  .cat-btn.selected { border-color: var(--accent3); background: rgba(60,240,197,0.1); color: var(--accent3); }
+
+  .stepper { display: flex; align-items: center; gap: 0; background: var(--card); border-radius: 14px; overflow: hidden; }
+  .stepper button { background: none; border: none; color: var(--text); font-size: 22px; padding: 14px 22px; cursor: pointer; font-weight: 700; }
+  .stepper button:active { background: rgba(255,255,255,0.08); }
+  .stepper .val { flex: 1; text-align: center; font-size: 22px; font-weight: 700; font-family: 'Bebas Neue', sans-serif; letter-spacing: 2px; }
+
+  /* ─── PASS PHONE ─── */
+  #pass { background: radial-gradient(ellipse at 50% 50%, #1a0a0e 0%, var(--bg) 70%);
+    justify-content: center; align-items: center; text-align: center; gap: 20px; }
+  .pass-icon { font-size: 72px; animation: pulse 2s ease-in-out infinite; }
+  @keyframes pulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.07)} }
+  .pass-title { font-family: 'Bebas Neue', sans-serif; font-size: 38px; letter-spacing: 2px; }
+  .pass-sub { color: var(--muted); font-size: 15px; line-height: 1.5; max-width: 280px; }
+  .player-badge { background: var(--accent); color: white; border-radius: 30px; padding: 6px 20px;
+    font-weight: 700; font-size: 14px; letter-spacing: 1px; }
+
+  /* ─── REVEAL ─── */
+  #reveal { background: var(--bg); justify-content: center; align-items: center; text-align: center; gap: 0; }
+  .reveal-card {
+    width: 100%; max-width: 340px; background: var(--card);
+    border-radius: 24px; padding: 40px 28px; cursor: pointer;
+    border: 2px solid var(--border); transition: transform .15s;
+    position: relative; overflow: hidden;
+  }
+  .reveal-card:active { transform: scale(0.97); }
+  .reveal-card::before { content: ''; position: absolute; top: -40px; right: -40px;
+    width: 120px; height: 120px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(255,60,110,0.2), transparent); }
+  .reveal-hint { color: var(--muted); font-size: 13px; margin-bottom: 20px; letter-spacing: 1px; text-transform: uppercase; font-weight: 600; }
+  .reveal-lock { font-size: 64px; margin-bottom: 10px; }
+  .reveal-tap { font-family: 'Bebas Neue', sans-serif; font-size: 32px; letter-spacing: 2px; color: var(--accent); }
+  .reveal-tap-sub { color: var(--muted); font-size: 13px; margin-top: 6px; }
+
+  /* Word shown state */
+  .word-card { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .role-label { font-size: 12px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; }
+  .role-label.legit { color: var(--accent3); }
+  .role-label.spy { color: var(--accent); }
+  .big-word { font-family: 'Bebas Neue', sans-serif; font-size: 58px; letter-spacing: 3px; line-height: 1; }
+  .big-word.spy-word { color: var(--accent); }
+  .big-word.legit-word { color: var(--accent2); }
+  .word-hint { color: var(--muted); font-size: 13px; margin-top: 4px; }
+  .category-tag { font-size: 12px; color: var(--muted); background: var(--surface); padding: 4px 12px; border-radius: 20px; margin-top: 6px; }
+
+  /* ─── DISCUSS ─── */
+  #discuss { background: radial-gradient(ellipse at 50% 0%, #0a1a14 0%, var(--bg) 65%);
+    justify-content: center; align-items: center; text-align: center; gap: 20px; }
+  .discuss-icon { font-size: 72px; }
+  .discuss-title { font-family: 'Bebas Neue', sans-serif; font-size: 46px; letter-spacing: 2px; color: var(--accent3); }
+
+  .timer-ring { position: relative; width: 160px; height: 160px; margin: 0 auto; }
+  .timer-ring svg { position: absolute; top: 0; left: 0; transform: rotate(-90deg); }
+  .timer-ring circle { fill: none; stroke-width: 8; }
+  .timer-ring .track { stroke: var(--card); }
+  .timer-ring .progress { stroke: var(--accent3); stroke-linecap: round; transition: stroke-dashoffset 1s linear; }
+  .timer-number { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    font-family: 'Bebas Neue', sans-serif; font-size: 54px; letter-spacing: 2px; color: var(--text); }
+  .timer-expired .progress { stroke: var(--accent); }
+  .timer-expired .timer-number { color: var(--accent); }
+
+  .timer-controls { display: flex; gap: 10px; }
+  .timer-btn { flex: 1; padding: 12px; border-radius: 12px; border: none; font-family: 'DM Sans', sans-serif;
+    font-size: 14px; font-weight: 700; cursor: pointer; }
+  .timer-btn.reset { background: var(--card); color: var(--text); }
+  .timer-btn.adjust { background: var(--surface); color: var(--muted); border: 1px solid var(--border); }
+
+  /* ─── VOTE ─── */
+  #vote { background: radial-gradient(ellipse at 50% 0%, #1a0f00 0%, var(--bg) 65%);
+    justify-content: center; align-items: center; text-align: center; gap: 16px; }
+  .vote-icon { font-size: 72px; animation: shake 0.5s ease-in-out; }
+  @keyframes shake { 0%,100%{transform:rotate(0)} 25%{transform:rotate(-8deg)} 75%{transform:rotate(8deg)} }
+  .vote-title { font-family: 'Bebas Neue', sans-serif; font-size: 52px; letter-spacing: 3px; color: var(--accent2); }
+
+  /* ─── RESULT ─── */
+  #result { background: radial-gradient(ellipse at 50% 30%, #1a0014 0%, var(--bg) 65%);
+    justify-content: center; align-items: center; text-align: center; gap: 16px; }
+  .result-icon { font-size: 80px; }
+  .result-label { font-size: 12px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); }
+  .impostor-name { font-family: 'Bebas Neue', sans-serif; font-size: 52px; letter-spacing: 3px; color: var(--accent); }
+  .result-word { font-size: 14px; color: var(--muted); }
+  .result-word span { color: var(--accent2); font-weight: 700; }
+  .imposter-count { color: var(--accent3); font-size: 16px; font-weight: 600; }
+
+  /* ─── BUTTONS ─── */
+  .btn {
+    width: 100%; padding: 17px; border-radius: 16px; border: none; cursor: pointer;
+    font-family: 'DM Sans', sans-serif; font-size: 16px; font-weight: 700;
+    letter-spacing: 0.5px; transition: all .15s;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn-primary { background: linear-gradient(135deg, var(--accent), #ff6b35); color: white; }
+  .btn-secondary { background: var(--card); color: var(--text); border: 2px solid var(--border); }
+  .btn-teal { background: linear-gradient(135deg, var(--accent3), #2ab8ff); color: #000; }
+  .btn-yellow { background: linear-gradient(135deg, var(--accent2), #ff9d38); color: #000; }
+  .btn-ghost { background: transparent; color: var(--muted); border: 1px solid var(--border); padding: 12px; font-size: 14px; }
+
+  /* ─── MISC ─── */
+  .divider { width: 100%; height: 1px; background: var(--border); margin: 4px 0; }
+  .flex-end { margin-top: auto; }
+  .mt { margin-top: 12px; }
+  .gap { display: flex; flex-direction: column; gap: 10px; }
+  .progress-dots { display: flex; gap: 6px; justify-content: center; margin-bottom: 10px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--card); }
+  .dot.done { background: var(--accent3); }
+  .dot.current { background: var(--accent2); }
+
+  .confetti { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 99; }
+</style>
+</head>
+<body>
+
+<!-- ═══ HOME ═══ -->
+<div id="home" class="screen active">
+  <div class="logo-area">
+    <div class="logo">FakeOut</div>
+    <div class="tagline">WHO IS THE IMPOSTER?</div>
+  </div>
+  <div class="spy-icon">🕵️</div>
+  <div class="home-btns">
+    <button class="btn btn-primary" onclick="goSetup()">▶ &nbsp; START GAME</button>
+    <button class="btn btn-ghost" onclick="showHow()">How to Play</button>
+  </div>
+</div>
+
+<!-- ═══ SETUP ═══ -->
+<div id="setup" class="screen">
+  <div class="setup-title">SETUP</div>
+
+  <div class="section-label">Choose Category</div>
+  <div class="categories-grid" id="catGrid"></div>
+
+  <div class="section-label">Players</div>
+  <div class="stepper">
+    <button onclick="changeVal('players',-1)">−</button>
+    <div class="val" id="playersVal">4</div>
+    <button onclick="changeVal('players',1)">+</button>
+  </div>
+
+  <div class="section-label">Imposters</div>
+  <div class="stepper">
+    <button onclick="changeVal('imposters',-1)">−</button>
+    <div class="val" id="impostersVal">1</div>
+    <button onclick="changeVal('imposters',1)">+</button>
+  </div>
+
+  <div class="section-label">Discussion Time</div>
+  <div class="stepper">
+    <button onclick="changeVal('timer',-30)">−30s</button>
+    <div class="val" id="timerVal">2:00</div>
+    <button onclick="changeVal('timer',30)">+30s</button>
+  </div>
+
+  <div class="flex-end gap mt">
+    <button class="btn btn-teal" onclick="startGame()">START ROUND →</button>
+    <button class="btn btn-ghost" onclick="goHome()">← Back</button>
+  </div>
+</div>
+
+<!-- ═══ PASS PHONE ═══ -->
+<div id="pass" class="screen">
+  <div class="pass-icon">📱</div>
+  <div class="player-badge" id="passPlayerBadge">Player 1</div>
+  <div class="pass-title">YOUR TURN</div>
+  <div class="pass-sub">Pass the phone to this player. Make sure no one else is looking!</div>
+  <div class="progress-dots" id="progressDots"></div>
+  <button class="btn btn-primary" onclick="showReveal()" style="width:100%;max-width:300px">TAP TO REVEAL 👁</button>
+</div>
+
+<!-- ═══ REVEAL ═══ -->
+<div id="reveal" class="screen">
+  <div style="width:100%;max-width:340px;margin-bottom:20px;text-align:center">
+    <div style="font-family:'Bebas Neue',sans-serif;font-size:14px;letter-spacing:2px;color:var(--muted)" id="revealPlayerLabel">PLAYER 1</div>
+  </div>
+
+  <!-- Tap to see -->
+  <div class="reveal-card" id="tapCard" onclick="flipCard()">
+    <div class="reveal-hint">Tap to reveal your role</div>
+    <div class="reveal-lock">🔒</div>
+    <div class="reveal-tap">TAP HERE</div>
+    <div class="reveal-tap-sub">Keep it secret! Don't react.</div>
+  </div>
+
+  <!-- Word shown -->
+  <div class="reveal-card" id="wordCard" style="display:none" onclick="void(0)">
+    <div class="word-card" id="wordContent"></div>
+  </div>
+
+  <div style="width:100%;max-width:340px;margin-top:20px">
+    <button class="btn btn-secondary" id="revealNextBtn" onclick="nextPlayer()" style="display:none">DONE — PASS PHONE →</button>
+    <div style="height:10px"></div>
+    <button class="btn btn-ghost" onclick="goSetup()">← Restart Setup</button>
+  </div>
+</div>
+
+<!-- ═══ DISCUSS ═══ -->
+<div id="discuss" class="screen">
+  <div class="discuss-icon">💬</div>
+  <div class="discuss-title">DISCUSS!</div>
+  <p style="color:var(--muted);font-size:14px;max-width:260px">Everyone gives a hint about the word. Imposters — BLUFF!</p>
+
+  <div class="timer-ring" id="timerRing">
+    <svg width="160" height="160">
+      <circle class="track" cx="80" cy="80" r="70"/>
+      <circle class="progress" id="timerArc" cx="80" cy="80" r="70"
+        stroke-dasharray="439.8" stroke-dashoffset="0"/>
+    </svg>
+    <div class="timer-number" id="timerDisplay">2:00</div>
+  </div>
+
+  <div class="timer-controls">
+    <button class="timer-btn adjust" onclick="adjustTimer(-30)">−30s</button>
+    <button class="timer-btn reset" onclick="resetTimer()">↺ Reset</button>
+    <button class="timer-btn adjust" onclick="adjustTimer(30)">+30s</button>
+  </div>
+
+  <div class="flex-end gap" style="width:100%">
+    <button class="btn btn-yellow" onclick="goVote()">⚡ TIME TO VOTE</button>
+  </div>
+</div>
+
+<!-- ═══ VOTE ═══ -->
+<div id="vote" class="screen">
+  <div class="vote-icon">🗳️</div>
+  <div class="vote-title">VOTE!</div>
+  <p style="color:var(--muted);font-size:15px;max-width:280px;line-height:1.6">
+    Debate who the imposter is. Then everyone points at the same time — most votes is out!
+  </p>
+  <div style="background:var(--card);border-radius:18px;padding:20px;width:100%;max-width:320px;text-align:left">
+    <div style="font-size:12px;font-weight:700;letter-spacing:2px;color:var(--muted);text-transform:uppercase;margin-bottom:12px">Imposter Rule</div>
+    <p style="font-size:14px;line-height:1.6;color:var(--text)">If caught, the imposter can still <span style="color:var(--accent2);font-weight:700">GUESS THE WORD</span> to steal the win! 🔥</p>
+  </div>
+  <div class="flex-end gap" style="width:100%">
+    <button class="btn btn-primary" onclick="revealResult()">🕵️ REVEAL IMPOSTER</button>
+    <button class="btn btn-ghost" onclick="goDiscuss()">← Back to Timer</button>
+  </div>
+</div>
+
+<!-- ═══ RESULT ═══ -->
+<div id="result" class="screen">
+  <div class="result-icon">🎭</div>
+  <div class="result-label">The Imposter(s) Were</div>
+  <div class="impostor-name" id="resultName">—</div>
+  <div class="result-word" id="resultWord">Secret word: <span></span></div>
+  <div class="imposter-count" id="imposterPlayers"></div>
+  <div class="flex-end gap" style="width:100%;margin-top:20px">
+    <button class="btn btn-primary" onclick="playAgain()">🔄 PLAY AGAIN</button>
+    <button class="btn btn-ghost" onclick="goHome()">🏠 Home</button>
+  </div>
+</div>
+
+<canvas class="confetti" id="confetti"></canvas>
+
+<script>
+// ═══ DATA ═══
+const CATEGORIES = [
+  { id:'animals', label:'Animals', icon:'🐾', words:['Dog','Cat','Lion','Penguin','Dolphin','Eagle','Snake','Monkey','Giraffe','Tiger','Bear','Wolf','Fox','Rabbit','Shark','Crocodile','Owl','Parrot','Horse','Elephant'] },
+  { id:'food', label:'Food', icon:'🍔', words:['Pizza','Sushi','Burger','Ice Cream','Pasta','Tacos','Ramen','Chocolate','Sandwich','Curry','Fried Rice','Steak','Pancake','Noodles','Donut','Fried Chicken','Salad','Soup','Cake','Boba Tea'] },
+  { id:'sports', label:'Sports', icon:'⚽', words:['Football','Basketball','Tennis','Swimming','Boxing','Golf','Volleyball','Badminton','Skateboarding','Arm Wrestling','Cycling','Baseball','Rugby','Gymnastics','Martial Arts','Table Tennis','Archery','Wrestling','Surfing','Running'] },
+  { id:'jobs', label:'Jobs', icon:'💼', words:['Doctor','Teacher','Chef','Police Officer','Engineer','Pilot','Firefighter','Actor','Lawyer','Farmer','Nurse','Mechanic','Artist','Scientist','Soldier','Judge','Dentist','Programmer','Barber','Photographer'] },
+  { id:'places', label:'Places', icon:'📍', words:['Beach','Hospital','Airport','School','Restaurant','Cinema','Library','Market','Gym','Park','Prison','Bank','Hotel','Stadium','Zoo','Disco','Museum','Jungle','Space Station','Castle'] },
+  { id:'movies', label:'Movies', icon:'🎬', words:['Titanic','Avatar','Inception','Joker','Avengers','Spider-Man','Batman','Frozen','Moana','Black Panther','Interstellar','Gladiator','The Matrix','Jurassic Park','Toy Story','Jaws','Mulan','Thor','Iron Man','Wonder Woman'] },
+  { id:'tech', label:'Tech', icon:'💻', words:['iPhone','Laptop','Robot','Tesla','Google','YouTube','Instagram','TikTok','Netflix','Drone','Smartwatch','VR Headset','3D Printer','Bitcoin','Gaming Chair','Microwave','Bluetooth Speaker','GPS','Wifi Router','Power Bank'] },
+  { id:'myanmar', label:'Myanmar', icon:'🇲🇲', words:['Mohinga','Bagan','Longyi','Chinlone','Thanakha','Laphet','Mandalay','Shwedagon','Irrawaddy','Htamane','Karaweik','Nat Spirit','Doh Baymar','Taung Wine','Inle Lake','Kyar Oh','Shan Noodles','Bamboo Shoot','Betel Nut','Palm Sugar'] },
+  { id:'hobbies', label:'Hobbies & Games', icon:'🎮', words:['Painting','Cooking','Fishing','Gardening','Chess','Reading','Dancing','Singing','Coding','Photography','Knitting','Hiking','Surfing','Gaming','Skateboarding','Origami','Karaoke','Card Games','Puzzles','Collecting'] },
+  { id:'celebs', label:'Celebrities', icon:'⭐', words:['Elon Musk','Cristiano Ronaldo','BTS','Blackpink','Lionel Messi','Taylor Swift','LeBron James','MrBeast','Kylie Jenner','Dwayne Johnson','Billie Eilish','Neymar','Ariana Grande','Tom Holland','Greta Thunberg','Zendaya','Khaby Lame','PewDiePie','Charli DAmelio','Jeff Bezos'] },
+  { id:'emotions', label:'Emotions', icon:'😭', words:['Happy','Sad','Angry','Nervous','Excited','Jealous','Bored','Confused','Proud','Lonely','Embarrassed','Surprised','Disgusted','Anxious','Hopeful','Heartbroken','Guilty','Grateful','Frustrated','Shy'] },
+];
+
+// ═══ HINTS — related words per word ═══
+const HINTS = {
+  'Dog':['Loyal','Bark','Fetch'],'Cat':['Purr','Whiskers','Nap'],'Lion':['Mane','Roar','Pride'],
+  'Penguin':['Waddle','Tuxedo','Ice'],'Dolphin':['Smart','Leap','Echo'],'Eagle':['Soar','Talon','Vision'],
+  'Snake':['Slither','Venom','Coil'],'Monkey':['Climb','Banana','Swing'],'Giraffe':['Tall','Neck','Savanna'],
+  'Tiger':['Stripe','Stalk','Jungle'],'Bear':['Hibernate','Claw','Honey'],'Wolf':['Howl','Pack','Moon'],
+  'Fox':['Cunning','Sly','Burrow'],'Rabbit':['Hop','Ears','Burrow'],'Shark':['Fin','Bite','Predator'],
+  'Crocodile':['Snap','Swamp','Ancient'],'Owl':['Hoot','Night','Wise'],'Parrot':['Mimic','Colorful','Beak'],
+  'Horse':['Gallop','Mane','Ride'],'Elephant':['Trunk','Memory','Herd'],
+  'Pizza':['Cheese','Dough','Slice'],'Sushi':['Raw','Roll','Japan'],'Burger':['Bun','Grill','Patty'],
+  'Ice Cream':['Cold','Scoop','Cone'],'Pasta':['Sauce','Boil','Italy'],'Tacos':['Shell','Salsa','Spicy'],
+  'Ramen':['Broth','Noodle','Steam'],'Chocolate':['Sweet','Melt','Cocoa'],'Sandwich':['Bread','Fill','Lunch'],
+  'Curry':['Spice','Sauce','Warm'],'Fried Rice':['Wok','Stir','Egg'],'Steak':['Grill','Beef','Juicy'],
+  'Pancake':['Flat','Syrup','Batter'],'Noodles':['Slurp','Boil','Long'],'Donut':['Ring','Glaze','Fluffy'],
+  'Fried Chicken':['Crispy','Crunchy','Golden'],'Salad':['Fresh','Toss','Leaf'],'Soup':['Warm','Bowl','Slurp'],
+  'Cake':['Layer','Frosting','Candle'],'Boba Tea':['Bubble','Chewy','Straw'],
+  'Football':['Goal','Kick','Foul'],'Basketball':['Dunk','Hoop','Court'],'Tennis':['Racket','Serve','Net'],
+  'Swimming':['Lap','Stroke','Splash'],'Boxing':['Punch','Ring','Dodge'],'Golf':['Club','Putt','Green'],
+  'Volleyball':['Spike','Block','Serve'],'Badminton':['Shuttle','Smash','Rally'],'Skateboarding':['Trick','Ramp','Grind'],
+  'Arm Wrestling':['Grip','Elbow','Table'],'Cycling':['Pedal','Speed','Wheel'],'Baseball':['Bat','Pitch','Home Run'],
+  'Rugby':['Tackle','Scrum','Oval'],'Gymnastics':['Flip','Balance','Vault'],'Martial Arts':['Strike','Belt','Discipline'],
+  'Table Tennis':['Paddle','Spin','Fast'],'Archery':['Arrow','Bow','Target'],'Wrestling':['Grapple','Pin','Mat'],
+  'Surfing':['Wave','Balance','Wipeout'],'Running':['Sprint','Pace','Stride'],
+  'Doctor':['Heal','Stethoscope','Diagnosis'],'Teacher':['Lesson','Chalk','Grade'],'Chef':['Kitchen','Knife','Recipe'],
+  'Police Officer':['Badge','Patrol','Law'],'Engineer':['Design','Build','Math'],'Pilot':['Cockpit','Altitude','Wing'],
+  'Firefighter':['Hose','Smoke','Rescue'],'Actor':['Stage','Role','Script'],'Lawyer':['Court','Argue','Verdict'],
+  'Farmer':['Crop','Harvest','Field'],'Nurse':['Care','Syringe','Ward'],'Mechanic':['Wrench','Engine','Grease'],
+  'Artist':['Paint','Canvas','Brush'],'Scientist':['Lab','Experiment','Research'],'Soldier':['Mission','Guard','Uniform'],
+  'Judge':['Gavel','Robe','Verdict'],'Dentist':['Teeth','Drill','Chair'],'Programmer':['Code','Debug','Screen'],
+  'Barber':['Scissors','Trim','Mirror'],'Photographer':['Lens','Shoot','Frame'],
+  'Beach':['Sand','Wave','Sunburn'],'Hospital':['Bed','Sick','White'],'Airport':['Gate','Luggage','Departure'],
+  'School':['Desk','Bell','Learn'],'Restaurant':['Menu','Waiter','Reservation'],'Cinema':['Dark','Popcorn','Screen'],
+  'Library':['Quiet','Book','Shelf'],'Market':['Stall','Bargain','Crowd'],'Gym':['Sweat','Lift','Mirror'],
+  'Park':['Bench','Grass','Stroll'],'Prison':['Cell','Guard','Lock'],'Bank':['Vault','Account','Teller'],
+  'Hotel':['Room','Pillow','Checkout'],'Stadium':['Crowd','Cheer','Field'],'Zoo':['Cage','Animal','Tour'],
+  'Disco':['Dance','Lights','Beat'],'Museum':['Exhibit','Ancient','Silent'],'Jungle':['Dense','Wild','Humid'],
+  'Space Station':['Float','Orbit','Zero Gravity'],'Castle':['Tower','Moat','Stone'],
+  'Titanic':['Sink','Iceberg','Romance'],'Avatar':['Blue','Planet','Jungle'],'Inception':['Dream','Layer','Spin'],
+  'Joker':['Laugh','Chaos','Clown'],'Avengers':['Hero','Assemble','Marvel'],'Spider-Man':['Web','Swing','Mask'],
+  'Batman':['Cape','Dark','Gotham'],'Frozen':['Ice','Sister','Snow'],'Moana':['Ocean','Sail','Island'],
+  'Black Panther':['Vibranium','Africa','King'],'Interstellar':['Wormhole','Time','Space'],'Gladiator':['Arena','Rome','Fight'],
+  'The Matrix':['Simulation','Code','Pill'],'Jurassic Park':['Dinosaur','DNA','Island'],'Toy Story':['Cowboy','Infinity','Toy'],
+  'Jaws':['Shark','Fear','Sea'],'Mulan':['Honor','China','Warrior'],'Thor':['Hammer','Lightning','God'],
+  'Iron Man':['Suit','Billionaire','Tech'],'Wonder Woman':['Amazon','Shield','Warrior'],
+  'iPhone':['Apple','Touch','App'],'Laptop':['Screen','Type','Portable'],'Robot':['Automate','Metal','Program'],
+  'Tesla':['Electric','Charge','Self-Drive'],'Google':['Search','Data','Algorithm'],'YouTube':['Video','Stream','Subscribe'],
+  'Instagram':['Photo','Filter','Follow'],'TikTok':['Viral','Short','Dance'],'Netflix':['Binge','Stream','Series'],
+  'Drone':['Fly','Remote','Camera'],'Smartwatch':['Wrist','Notify','Health'],'VR Headset':['Immerse','Virtual','Goggles'],
+  '3D Printer':['Layer','Filament','Mold'],'Bitcoin':['Crypto','Mine','Wallet'],'Gaming Chair':['Recline','RGB','Comfort'],
+  'Microwave':['Zap','Beep','Warm'],'Bluetooth Speaker':['Wireless','Pair','Sound'],'GPS':['Navigate','Signal','Map'],
+  'Wifi Router':['Signal','Connect','Antenna'],'Power Bank':['Charge','Battery','Portable'],
+  'Mohinga':['Fish','Morning','Soup'],'Bagan':['Pagoda','Ancient','Hot Air Balloon'],'Longyi':['Wrap','Cloth','Traditional'],
+  'Chinlone':['Rattan','Kick','Circle'],'Thanakha':['Paste','Face','Cooling'],'Laphet':['Ferment','Tangy','Leaf'],
+  'Mandalay':['Palace','City','Craft'],'Shwedagon':['Gold','Pray','Sacred'],'Irrawaddy':['River','Flow','Long'],
+  'Htamane':['Sticky','Festival','Glutinous'],'Karaweik':['Barge','Bird','Inle'],'Nat Spirit':['Spirit','Ritual','Offering'],
+  'Doh Baymar':['Hero','Legend','Story'],'Taung Wine':['Palm','Sweet','Drink'],'Inle Lake':['Float','Leg Row','Village'],
+  'Kyar Oh':['Noodle','White','Broth'],'Shan Noodles':['Tomato','Mild','Rice'],'Bamboo Shoot':['Forest','Tender','Cook'],
+  'Betel Nut':['Chew','Red','Leaf'],'Palm Sugar':['Sweet','Brown','Natural'],
+  'Painting':['Brush','Canvas','Color'],'Cooking':['Stir','Heat','Taste'],'Fishing':['Hook','Patience','Catch'],'Gardening':['Dig','Grow','Water'],'Chess':['Strategy','King','Move'],'Reading':['Page','Story','Quiet'],'Dancing':['Rhythm','Move','Beat'],'Singing':['Voice','Melody','Mic'],'Coding':['Debug','Screen','Logic'],'Photography':['Lens','Click','Frame'],'Knitting':['Yarn','Needle','Stitch'],'Hiking':['Trail','Boot','Nature'],'Gaming':['Controller','Level','Screen'],'Origami':['Fold','Paper','Shape'],'Karaoke':['Mic','Lyrics','Sing'],'Card Games':['Deck','Deal','Bluff'],'Puzzles':['Piece','Patience','Complete'],'Collecting':['Rare','Display','Hunt'],
+  'Elon Musk':['Rocket','Tesla','Twitter'],'Cristiano Ronaldo':['Goal','Portugal','Gym'],'BTS':['Kpop','Seven','Army'],'Blackpink':['Kpop','Pink','Blink'],'Lionel Messi':['Dribble','Argentina','GOAT'],'Taylor Swift':['Album','Eras','Swifties'],'LeBron James':['Dunk','King','Lakers'],'MrBeast':['Challenge','Viral','Donate'],'Kylie Jenner':['Lips','Makeup','Kardashian'],'Dwayne Johnson':['Muscle','Rock','Hollywood'],'Billie Eilish':['Green','Whisper','Dark'],'Neymar':['Skill','Brazil','Flick'],'Ariana Grande':['Ponytail','High Note','Pop'],'Tom Holland':['Spider','Awkward','Marvel'],'Greta Thunberg':['Climate','Young','Protest'],'Zendaya':['Style','Euphoria','Actress'],'Khaby Lame':['Simple','Gesture','Viral'],'PewDiePie':['Bro','YouTube','Gaming'],'Charli DAmelio':['TikTok','Dance','Young'],'Jeff Bezos':['Amazon','Rocket','Rich'],
+  'Happy':['Smile','Bright','Light'],'Sad':['Cry','Heavy','Rain'],'Angry':['Hot','Tense','Clench'],'Nervous':['Shake','Sweat','Worry'],'Excited':['Jump','Fast','Energy'],'Jealous':['Green','Compare','Want'],'Bored':['Yawn','Blank','Slow'],'Confused':['Lost','Spin','Question'],'Proud':['Chest','Achievement','Stand Tall'],'Lonely':['Empty','Quiet','Alone'],'Embarrassed':['Red','Hide','Awkward'],'Surprised':['Wide Eyes','Jump','Gasp'],'Disgusted':['Gross','Turn Away','Eww'],'Anxious':['Tight','Loop','Dread'],'Hopeful':['Wish','Light','Forward'],'Heartbroken':['Shatter','Ache','Lost'],'Guilty':['Regret','Heavy','Sorry'],'Grateful':['Warm','Thank','Full'],'Frustrated':['Stuck','Clench','Sigh'],'Shy':['Quiet','Blush','Small'],
+};
+
+// ═══ STATE ═══
+let state = {
+  category: null, players: 4, imposters: 1, timerSecs: 120,
+  currentPlayer: 0, imposterIdxs: [], word: '',
+  timerLeft: 120, timerRunning: false, timerInterval: null,
+};
+
+// ═══ SETUP UI ═══
+function buildCatGrid() {
+  const g = document.getElementById('catGrid');
+  g.innerHTML = '';
+  CATEGORIES.forEach(c => {
+    const btn = document.createElement('button');
+    btn.className = 'cat-btn' + (state.category === c.id ? ' selected' : '');
+    btn.innerHTML = `<span class="cat-icon">${c.icon}</span>${c.label}`;
+    btn.onclick = () => { state.category = c.id; buildCatGrid(); };
+    g.appendChild(btn);
+  });
+}
+
+function changeVal(key, delta) {
+  if (key === 'players') {
+    state.players = Math.max(3, Math.min(12, state.players + delta));
+    document.getElementById('playersVal').textContent = state.players;
+  } else if (key === 'imposters') {
+    state.imposters = Math.max(1, Math.min(Math.floor(state.players/2), state.imposters + delta));
+    document.getElementById('impostersVal').textContent = state.imposters;
+  } else if (key === 'timer') {
+    state.timerSecs = Math.max(30, Math.min(600, state.timerSecs + delta));
+    document.getElementById('timerVal').textContent = fmtTime(state.timerSecs);
+  }
+}
+
+function goSetup() { showScreen('setup'); buildCatGrid(); }
+function goHome() { showScreen('home'); }
+
+function startGame() {
+  if (!state.category) { alert('Pick a category first!'); return; }
+  const cat = CATEGORIES.find(c => c.id === state.category);
+  state.word = cat.words[Math.floor(Math.random() * cat.words.length)];
+  // assign imposters
+  const idxs = Array.from({length: state.players}, (_, i) => i);
+  shuffle(idxs);
+  state.imposterIdxs = idxs.slice(0, state.imposters);
+  state.currentPlayer = 0;
+  state.timerLeft = state.timerSecs;
+  showPass();
+}
+
+// ═══ PASS ═══
+function showPass() {
+  showScreen('pass');
+  document.getElementById('passPlayerBadge').textContent = `Player ${state.currentPlayer + 1}`;
+  buildDots();
+}
+
+function buildDots() {
+  const d = document.getElementById('progressDots');
+  d.innerHTML = '';
+  for (let i = 0; i < state.players; i++) {
+    const dot = document.createElement('div');
+    dot.className = 'dot' + (i < state.currentPlayer ? ' done' : i === state.currentPlayer ? ' current' : '');
+    d.appendChild(dot);
+  }
+}
+
+// ═══ REVEAL ═══
+function showReveal() {
+  showScreen('reveal');
+  document.getElementById('revealPlayerLabel').textContent = `PLAYER ${state.currentPlayer + 1}`;
+  document.getElementById('tapCard').style.display = '';
+  document.getElementById('wordCard').style.display = 'none';
+  document.getElementById('revealNextBtn').style.display = 'none';
+}
+
+function flipCard() {
+  const isSpy = state.imposterIdxs.includes(state.currentPlayer);
+  const cat = CATEGORIES.find(c => c.id === state.category);
+
+  document.getElementById('tapCard').style.display = 'none';
+  const wc = document.getElementById('wordCard');
+  wc.style.display = '';
+
+  const content = document.getElementById('wordContent');
+  if (isSpy) {
+    const hints = HINTS[state.word] || ['Think carefully','Stay calm','Blend in'];
+    const pillsHtml = hints.map(h => `<div style="background:rgba(255,60,110,0.15);border:1px solid rgba(255,60,110,0.4);border-radius:30px;padding:10px 20px;font-size:17px;font-weight:700;color:var(--accent2);letter-spacing:0.5px">${h}</div>`).join('');
+    content.innerHTML = `
+      <div style="font-size:56px;margin-bottom:4px">🕵️</div>
+      <div class="role-label spy">YOU ARE THE IMPOSTER</div>
+      <div class="big-word spy-word">???</div>
+      <div class="word-hint" style="margin-top:10px;margin-bottom:4px">Related hints — use these to blend in:</div>
+      <div style="display:flex;flex-direction:column;gap:8px;width:100%;margin-top:6px">${pillsHtml}</div>
+      <div style="font-size:12px;color:var(--muted);margin-top:10px">Category: ${cat.label} ${cat.icon}</div>
+    `;
+  } else {
+    content.innerHTML = `
+      <div style="font-size:60px;margin-bottom:4px">${cat.icon}</div>
+      <div class="role-label legit">YOU ARE LEGIT</div>
+      <div class="big-word legit-word">${state.word}</div>
+      <div class="word-hint">Give hints without being too obvious</div>
+      <div class="category-tag">${cat.label}</div>
+    `;
+  }
+  document.getElementById('revealNextBtn').style.display = '';
+}
+
+function nextPlayer() {
+  state.currentPlayer++;
+  if (state.currentPlayer >= state.players) {
+    goDiscuss();
+  } else {
+    showPass();
+  }
+}
+
+// ═══ DISCUSS ═══
+function goDiscuss() {
+  showScreen('discuss');
+  state.timerLeft = state.timerSecs;
+  updateTimerUI();
+  startTimer();
+}
+
+function startTimer() {
+  clearInterval(state.timerInterval);
+  state.timerRunning = true;
+  state.timerInterval = setInterval(() => {
+    if (state.timerLeft <= 0) {
+      clearInterval(state.timerInterval);
+      state.timerRunning = false;
+      document.getElementById('timerRing').classList.add('timer-expired');
+      document.getElementById('timerDisplay').textContent = '⏰';
+      return;
+    }
+    state.timerLeft--;
+    updateTimerUI();
+  }, 1000);
+}
+
+function updateTimerUI() {
+  const total = state.timerSecs;
+  const left = state.timerLeft;
+  const pct = left / total;
+  const circ = 2 * Math.PI * 70;
+  document.getElementById('timerArc').style.strokeDashoffset = circ * (1 - pct);
+  document.getElementById('timerDisplay').textContent = fmtTime(left);
+  const ring = document.getElementById('timerRing');
+  ring.classList.toggle('timer-expired', left === 0);
+}
+
+function resetTimer() {
+  clearInterval(state.timerInterval);
+  state.timerLeft = state.timerSecs;
+  document.getElementById('timerRing').classList.remove('timer-expired');
+  updateTimerUI();
+  startTimer();
+}
+
+function adjustTimer(delta) {
+  clearInterval(state.timerInterval);
+  state.timerLeft = Math.max(0, Math.min(600, state.timerLeft + delta));
+  document.getElementById('timerRing').classList.remove('timer-expired');
+  updateTimerUI();
+  if (state.timerLeft > 0) startTimer();
+}
+
+// ═══ VOTE / RESULT ═══
+function goVote() {
+  clearInterval(state.timerInterval);
+  showScreen('vote');
+}
+
+function revealResult() {
+  showScreen('result');
+  const names = state.imposterIdxs.map(i => `Player ${i + 1}`).join(' & ');
+  document.getElementById('resultName').textContent = names;
+  document.getElementById('resultWord').innerHTML = `Secret word: <span>${state.word}</span>`;
+  document.getElementById('imposterPlayers').textContent =
+    state.imposters === 1 ? '1 Imposter this round' : `${state.imposters} Imposters this round`;
+  launchConfetti();
+}
+
+function playAgain() { startGame(); }
+
+// ═══ SCREEN ═══
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+// ═══ HOW TO PLAY ═══
+function showHow() {
+  alert("🕵️ HOW TO PLAY\n\n1. Choose a category & set players\n2. Each player taps to see their role privately\n3. Most players get the SECRET WORD\n4. Imposters see ??? — they must fake it!\n5. Everyone gives one hint\n6. Debate & vote who's faking\n7. Imposter can guess the word to win!\n\n🔥 WINNING:\n• Players win if they catch the imposter\n• Imposter wins if they survive — or guess the word after being caught!");
+}
+
+// ═══ UTILS ═══
+function fmtTime(s) {
+  const m = Math.floor(s / 60);
+  const sec = s % 60;
+  return `${m}:${sec.toString().padStart(2,'0')}`;
+}
+
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+}
+
+// ═══ CONFETTI ═══
+function launchConfetti() {
+  const canvas = document.getElementById('confetti');
+  const ctx = canvas.getContext('2d');
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+  const pieces = Array.from({length:80}, () => ({
+    x: Math.random() * canvas.width, y: Math.random() * -canvas.height,
+    r: Math.random() * 6 + 3, vx: (Math.random()-0.5)*3, vy: Math.random()*4+2,
+    color: ['#ff3c6e','#ffcd38','#3cf0c5','#ff6b35','#ffffff'][Math.floor(Math.random()*5)],
+    rot: Math.random()*360, rotV: (Math.random()-0.5)*6,
+  }));
+  let frame;
+  function draw() {
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    pieces.forEach(p => {
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot * Math.PI/180);
+      ctx.fillStyle = p.color;
+      ctx.fillRect(-p.r,-p.r/2,p.r*2,p.r);
+      ctx.restore();
+      p.x += p.vx; p.y += p.vy; p.rot += p.rotV;
+    });
+    if (pieces.some(p => p.y < canvas.height + 20)) {
+      frame = requestAnimationFrame(draw);
+    } else {
+      ctx.clearRect(0,0,canvas.width,canvas.height);
+    }
+  }
+  cancelAnimationFrame(frame);
+  draw();
+  setTimeout(() => { cancelAnimationFrame(frame); ctx.clearRect(0,0,canvas.width,canvas.height); }, 4000);
+}
+
+// Init
+buildCatGrid();
+</script>
+</body>
+</html>
